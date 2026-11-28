@@ -1,0 +1,29 @@
+{
+  "expo": {
+    "name": "basboliye",
+    "slug": "basboliye",
+    "version": "1.0.0",
+    "scheme": "basboliye",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Allow basboliye to access your microphone so you can speak your food cravings."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow basboliye to access your location to discover nearby restaurants."
+        }
+      ]
+    ]
+  }
+}
