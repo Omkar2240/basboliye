@@ -30,9 +30,5 @@ class Settings(BaseSettings):
     swiggy_client_id: str = ""
     swiggy_redirect_uri: str = "http://localhost:8000/api/v1/auth/swiggy/callback"
 
-    # Google Custom Search (for verified Swiggy/Zomato links)
-    google_cse_api_key: str = ""
-    google_cse_cx: str = ""
-
 
 settings = Settings()

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -41,6 +41,12 @@ export default function ConfirmScreen() {
     intent?.budget_inr ? String(intent.budget_inr) : ""
   );
   const [locationInput, setLocationInput] = useState(intent?.location ?? detectedArea ?? "");
+
+  useEffect(() => {
+    if (!locationInput && detectedArea) {
+      setLocationInput(detectedArea);
+    }
+  }, [detectedArea, locationInput]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<{
     title: string;

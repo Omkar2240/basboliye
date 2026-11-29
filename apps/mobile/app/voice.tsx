@@ -27,8 +27,15 @@ import { SANS_FONT, SERIF_FONT } from "@/theme/tokens";
 
 export default function VoiceScreen() {
   const router = useRouter();
-  const { theme, sessionId, setSessionId, setTranscript, setIntent, setTimeContext } =
-    useAppState();
+  const {
+    theme,
+    sessionId,
+    setSessionId,
+    setTranscript,
+    setIntent,
+    setTimeContext,
+    detectedArea,
+  } = useAppState();
 
   const audioRecorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const recorderState = useAudioRecorderState(audioRecorder);
@@ -119,7 +126,11 @@ export default function VoiceScreen() {
     setIsExtracting(true);
     setError(null);
     try {
-      const res = await extractIntent({ text: trimmed, sessionId });
+      const res = await extractIntent({
+        text: trimmed,
+        sessionId,
+        defaultLocation: detectedArea,
+      });
       setTranscript(trimmed);
       setSessionId(res.session_id);
       setIntent(res.intent);

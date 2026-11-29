@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
@@ -18,23 +18,41 @@ interface AppHeaderProps {
 export function AppHeader({ showBack = false, onError }: AppHeaderProps) {
   const router = useRouter();
   const { theme, themeMode, toggleTheme, swiggyToken, setSwiggyToken } = useAppState();
+  const [connecting, setConnecting] = useState(false);
+
+  useEffect(() => {
+    if (!swiggyToken) {
+      fetchSwiggyOAuthStatus()
+        .then((res) => {
+          if (res.connected && res.access_token) {
+            setSwiggyToken(res.access_token);
+          }
+        })
+        .catch(() => {});
+    }
+  }, [swiggyToken, setSwiggyToken]);
 
   const handleSwiggyConnect = async () => {
+    setConnecting(true);
     try {
       const { authorize_url, state } = await startSwiggyOAuth();
       await WebBrowser.openBrowserAsync(authorize_url);
 
-      const statusRes = await fetchSwiggyOAuthStatus(state);
-      if (statusRes.connected && statusRes.access_token) {
-        setSwiggyToken(statusRes.access_token);
-      } else {
-        onError?.({
-          title: "Swiggy login incomplete",
-          message: "No Swiggy access token was received after closing the browser.",
-          actionHint:
-            "On laptop, open http://localhost:8000/api/v1/auth/swiggy/login to authorize Swiggy.",
-        });
+      // Poll status so Web (where openBrowserAsync resolves immediately) and mobile both pick up the callback
+      for (let attempt = 0; attempt < 60; attempt++) {
+        const statusRes = await fetchSwiggyOAuthStatus(state);
+        if (statusRes.connected && statusRes.access_token) {
+          setSwiggyToken(statusRes.access_token);
+          return;
+        }
+        await new Promise((r) => setTimeout(r, 1500));
       }
+
+      onError?.({
+        title: "Swiggy login timed out",
+        message: "Swiggy OAuth did not complete within 90 seconds.",
+        actionHint: "Complete phone + OTP login on the Swiggy tab until you see 'Swiggy Connected!'.",
+      });
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : "Could not complete Swiggy OAuth.";
       onError?.({
@@ -42,6 +60,8 @@ export function AppHeader({ showBack = false, onError }: AppHeaderProps) {
         message: msg,
         actionHint: "Complete the Swiggy login in the browser prompt and try again.",
       });
+    } finally {
+      setConnecting(false);
     }
   };
 
@@ -73,12 +93,13 @@ export function AppHeader({ showBack = false, onError }: AppHeaderProps) {
       <View style={styles.right}>
         <Pressable
           onPress={handleSwiggyConnect}
+          disabled={connecting}
           style={({ pressed }) => [
             styles.swiggyPill,
             {
               backgroundColor: swiggyToken ? theme.successBg : theme.surfaceElevated,
               borderColor: theme.border,
-              opacity: pressed ? 0.8 : 1,
+              opacity: pressed || connecting ? 0.8 : 1,
             },
           ]}
         >
@@ -94,7 +115,7 @@ export function AppHeader({ showBack = false, onError }: AppHeaderProps) {
               { color: swiggyToken ? theme.successText : theme.ink },
             ]}
           >
-            {swiggyToken ? "Swiggy" : "Connect"}
+            {swiggyToken ? "Swiggy" : connecting ? "Waiting..." : "Connect"}
           </Text>
         </Pressable>
 

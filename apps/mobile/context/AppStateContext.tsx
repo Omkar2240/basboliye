@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { useColorScheme } from "react-native";
+import { detectExactLocation } from "@/services/location";
 import { DARK_THEME, LIGHT_THEME, ThemeMode, ThemePalette } from "@/theme/tokens";
 import type { ExtractedIntent, RestaurantOut, TimeContext } from "@/types/food";
 
@@ -29,6 +30,9 @@ interface AppStateContextValue {
   setCoords: (c: { latitude: number; longitude: number } | null) => void;
   detectedArea: string | null;
   setDetectedArea: (area: string | null) => void;
+  locationLoading: boolean;
+  locationError: string | null;
+  refreshLocation: () => Promise<void>;
   providerNotices: string[];
   setProviderNotices: (notices: string[]) => void;
 }
@@ -51,7 +55,29 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [swiggyToken, setSwiggyToken] = useState<string | null>(null);
   const [coords, setCoords] = useState<{ latitude: number; longitude: number } | null>(null);
   const [detectedArea, setDetectedArea] = useState<string | null>(null);
+  const [locationLoading, setLocationLoading] = useState<boolean>(false);
+  const [locationError, setLocationError] = useState<string | null>(null);
   const [providerNotices, setProviderNotices] = useState<string[]>([]);
+
+  const refreshLocation = useCallback(async () => {
+    setLocationLoading(true);
+    setLocationError(null);
+    try {
+      const result = await detectExactLocation();
+      setCoords(result.coords);
+      setDetectedArea(result.address);
+    } catch (err) {
+      setLocationError(
+        err instanceof Error ? err.message : "Could not detect your exact location."
+      );
+    } finally {
+      setLocationLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshLocation();
+  }, [refreshLocation]);
 
   const toggleTheme = () => setThemeMode((m) => (m === "light" ? "dark" : "light"));
   const theme = themeMode === "dark" ? DARK_THEME : LIGHT_THEME;
@@ -84,6 +110,9 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         setCoords,
         detectedArea,
         setDetectedArea,
+        locationLoading,
+        locationError,
+        refreshLocation,
         providerNotices,
         setProviderNotices,
       }}

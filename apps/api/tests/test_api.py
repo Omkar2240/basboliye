@@ -3,7 +3,7 @@ import pytest
 
 from app.config import settings
 from app.main import app
-from app.modules.discovery.engine import enforce_link_integrity
+from app.modules.integrations.swiggy_mcp import enforce_link_integrity
 from app.modules.recommendations.engine import rank_restaurants
 from app.modules.recommendations.price_compare import merge_and_compare_restaurants
 from app.schemas.food import ExtractedIntent, MenuItemOut, RestaurantOut
@@ -51,27 +51,29 @@ async def test_extract_intent_without_supabase_returns_503_no_fallback(monkeypat
 
 def test_enforce_link_integrity_never_fabricates_urls():
     r_no_link = RestaurantOut(
-        id="1",
+        id="non-numeric-id",
         name="Test Kitchen",
         is_open=False,
         ordering_link_status="",
         zomato_url="not-a-url",
         swiggy_url=None,
     )
-    r_with_swiggy = RestaurantOut(
-        id="2",
-        name="Biryani House",
+    r_with_swiggy_id = RestaurantOut(
+        id="1234775",
+        name="Biryani Panda (Ad)",
+        area="Pratap Nagar",
+        city="Nagpur",
         is_open=True,
         ordering_link_status="",
-        swiggy_url="https://www.swiggy.com/restaurants/biryani-house-123",
     )
-    cleaned = enforce_link_integrity([r_no_link, r_with_swiggy])
+    cleaned = enforce_link_integrity([r_no_link, r_with_swiggy_id])
     assert cleaned[0].zomato_url is None
     assert cleaned[0].swiggy_url is None
     assert cleaned[0].status_label == "CLOSED"
     assert cleaned[0].ordering_link_status == "Ordering link unavailable."
+    assert cleaned[1].name == "Biryani Panda"
     assert cleaned[1].status_label == "OPEN"
-    assert cleaned[1].swiggy_url == "https://www.swiggy.com/restaurants/biryani-house-123"
+    assert cleaned[1].swiggy_url == "https://www.swiggy.com/city/nagpur/biryani-panda-pratap-nagar-rest1234775"
 
 
 def test_rank_restaurants_prefers_open_and_budget_fit():

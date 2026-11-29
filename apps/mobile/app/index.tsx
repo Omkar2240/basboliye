@@ -13,7 +13,6 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import * as Location from "expo-location";
 import { useRouter } from "expo-router";
 import { AppHeader } from "@/components/AppHeader";
 import { ErrorBanner } from "@/components/ErrorBanner";
@@ -39,49 +38,11 @@ export default function HomeScreen() {
     setTimeContext,
     timeContext,
     sessionId,
-    setCoords,
     detectedArea,
-    setDetectedArea,
+    locationLoading,
+    locationError,
+    refreshLocation,
   } = useAppState();
-
-  const [locLoading, setLocLoading] = useState(false);
-
-  const requestUserLocation = async () => {
-    setLocLoading(true);
-    setError(null);
-    try {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== "granted") {
-        setError({
-          title: "Location permission denied",
-          message: "Allow location access so basboliye can discover nearby restaurants.",
-        });
-        return;
-      }
-      const pos = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
-      setCoords({ latitude: pos.coords.latitude, longitude: pos.coords.longitude });
-      const places = await Location.reverseGeocodeAsync({
-        latitude: pos.coords.latitude,
-        longitude: pos.coords.longitude,
-      });
-      if (places.length > 0) {
-        const p = places[0];
-        const areaText = [p.subregion || p.district || p.name, p.city]
-          .filter(Boolean)
-          .join(", ");
-        setDetectedArea(areaText || `${pos.coords.latitude.toFixed(3)}, ${pos.coords.longitude.toFixed(3)}`);
-      }
-    } catch (e) {
-      setError({
-        title: "Location unavailable",
-        message: e instanceof Error ? e.message : "Could not read your GPS location.",
-      });
-    } finally {
-      setLocLoading(false);
-    }
-  };
 
   const [manualText, setManualText] = useState("");
   const [loading, setLoading] = useState(false);
@@ -129,7 +90,11 @@ export default function HomeScreen() {
     setError(null);
     setLoading(true);
     try {
-      const res = await extractIntent({ text: trimmed, sessionId });
+      const res = await extractIntent({
+        text: trimmed,
+        sessionId,
+        defaultLocation: detectedArea,
+      });
       setTranscript(trimmed);
       setSessionId(res.session_id);
       setIntent(res.intent);
@@ -171,35 +136,56 @@ export default function HomeScreen() {
               <View style={[styles.timeChip, { backgroundColor: theme.forest }]}>
                 <Ionicons name="time-outline" size={14} color="#E6D5F7" />
                 <Text style={styles.timeText}>
-                  {timeContext.current_time_readable} · {timeContext.meal_window.replace("_", " ")} (Mumbai)
+                  {timeContext.current_time_readable} · {timeContext.meal_window.replace("_", " ")}
                 </Text>
               </View>
             ) : null}
 
             <Pressable
-              onPress={requestUserLocation}
-              disabled={locLoading}
+              onPress={refreshLocation}
+              disabled={locationLoading}
               style={[
                 styles.timeChip,
                 {
-                  backgroundColor: detectedArea ? theme.successBg : theme.surfaceElevated,
+                  backgroundColor: detectedArea
+                    ? theme.successBg
+                    : locationError
+                    ? theme.dangerBg
+                    : theme.surfaceElevated,
                   borderWidth: 1,
                   borderColor: theme.border,
+                  maxWidth: "100%",
                 },
               ]}
             >
               <Ionicons
                 name="location-outline"
                 size={14}
-                color={detectedArea ? theme.successText : theme.ink}
+                color={
+                  detectedArea
+                    ? theme.successText
+                    : locationError
+                    ? theme.dangerText
+                    : theme.ink
+                }
               />
               <Text
+                numberOfLines={2}
                 style={[
                   styles.timeText,
-                  { color: detectedArea ? theme.successText : theme.ink },
+                  {
+                    color: detectedArea
+                      ? theme.successText
+                      : locationError
+                      ? theme.dangerText
+                      : theme.ink,
+                    flexShrink: 1,
+                  },
                 ]}
               >
-                {locLoading ? "Detecting location..." : detectedArea || "Use my location"}
+                {locationLoading
+                  ? "Detecting exact address..."
+                  : detectedArea || locationError || "Tap to allow exact location"}
               </Text>
             </Pressable>
 

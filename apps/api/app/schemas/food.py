@@ -44,6 +44,7 @@ class IntentExtractRequest(BaseModel):
     text: str = Field(..., min_length=1)
     session_id: str | None = None
     is_refinement: bool = False
+    default_location: str | None = None
 
 
 class IntentExtractResponse(BaseModel):
@@ -85,6 +86,7 @@ class RestaurantOut(BaseModel):
     is_open: bool | None = None
     status_label: Literal["OPEN", "CLOSED", "UNKNOWN"] = "UNKNOWN"
     area: str | None = None
+    city: str | None = None
     menu_items: list[MenuItemOut] = Field(default_factory=list)
     zomato_url: str | None = None
     swiggy_url: str | None = None

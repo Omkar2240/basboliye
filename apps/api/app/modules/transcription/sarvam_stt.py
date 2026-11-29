@@ -177,9 +177,14 @@ async def transcribe_audio_with_sarvam(
         )
 
     if not audio_bytes.startswith(b"RIFF"):
-        audio_bytes = _convert_to_16k_wav(audio_bytes)
-        filename = "recording.wav"
-        mime_type = "audio/wav"
+        try:
+            import av  # noqa: F401
+
+            audio_bytes = _convert_to_16k_wav(audio_bytes)
+            filename = "recording.wav"
+            mime_type = "audio/wav"
+        except ImportError:
+            logger.info("PyAV not installed; sending original %s audio directly to Sarvam AI.", mime_type)
 
     try:
         return await _transcribe_via_websocket(audio_bytes, api_key)

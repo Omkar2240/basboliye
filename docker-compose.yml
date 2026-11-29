@@ -1,0 +1,31 @@
+services:
+  api:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - SARVAM_API_KEY=${SARVAM_API_KEY:-}
+      - INCEPTION_API_KEY=${INCEPTION_API_KEY:-}
+      - INCEPTION_BASE_URL=${INCEPTION_BASE_URL:-https://api.inceptionlabs.ai/v1}
+      - INCEPTION_MODEL=${INCEPTION_MODEL:-mercury-3}
+      - SUPABASE_URL=${SUPABASE_URL:-}
+      - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY:-}
+      - SWIGGY_MCP_URL=${SWIGGY_MCP_URL:-https://mcp.swiggy.com/food}
+      - SWIGGY_AUTH_BASE_URL=${SWIGGY_AUTH_BASE_URL:-https://mcp.swiggy.com}
+      - SWIGGY_CLIENT_ID=${SWIGGY_CLIENT_ID:-}
+      - SWIGGY_REDIRECT_URI=${SWIGGY_REDIRECT_URI:-http://localhost:3000/swiggy-callback}
+      - APP_TIMEZONE=${APP_TIMEZONE:-Asia/Mumbai}
+      - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost:3000,http://localhost:8081}
+
+  web:
+    build:
+      context: ./apps/mobile
+      dockerfile: Dockerfile
+      args:
+        EXPO_PUBLIC_API_BASE_URL: ${EXPO_PUBLIC_API_BASE_URL:-http://localhost:8000}
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api

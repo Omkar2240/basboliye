@@ -12,7 +12,7 @@ logger = logging.getLogger("basboliye.api")
 from app.config import settings
 from app.errors import BasboliyeError
 from app.modules.context.session_store import create_or_get_session, save_session_turn
-from app.modules.discovery.engine import discover_restaurants
+from app.modules.integrations.supabase_catalog import search_supabase_restaurants
 from app.modules.integrations.swiggy_mcp import (
     build_swiggy_authorize_url,
     exchange_swiggy_code,
@@ -39,6 +39,7 @@ origins = [o.strip() for o in settings.cors_origins.split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins or ["*"],
+    allow_origin_regex=r"https://.*\.(vercel\.app|pages\.dev|trycloudflare\.com)",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -103,6 +104,10 @@ async def extract_intent(payload: IntentExtractRequest) -> IntentExtractResponse
         time_context=time_context,
         existing_intent=existing if payload.is_refinement else None,
     )
+    if intent.meal_type is None:
+        intent.meal_type = time_context["meal_window"]  # type: ignore[assignment]
+    if intent.location is None and payload.default_location:
+        intent.location = payload.default_location
     save_session_turn(session_id=session_id, raw_input=payload.text, extracted_intent=intent)
     return IntentExtractResponse(
         session_id=session_id,
@@ -250,6 +255,8 @@ async def search_restaurants(
     session_id, existing = create_or_get_session(payload.session_id)
 
     active_prefs = payload.preferences
+    if active_prefs.meal_type is None:
+        active_prefs.meal_type = time_context["meal_window"]  # type: ignore[assignment]
     if payload.refinement_text:
         active_prefs = await extract_food_intent(
             user_text=payload.refinement_text,
@@ -284,24 +291,18 @@ async def search_restaurants(
                     agent_summary=agent_out.summary,
                     provider_notices=notices,
                 )
-            notices.append("Swiggy MCP returned 0 restaurants; using discovery system.")
+            notices.append("Swiggy MCP returned 0 restaurants; showing verified Supabase catalog.")
         except Exception as exc:
-            logger.warning("Swiggy MCP failed (%s); switching to discovery system.", exc)
-            notices.append(f"Swiggy MCP failed ({exc}); using discovery system.")
+            logger.warning("Swiggy MCP failed (%s); using Supabase catalog.", exc)
+            notices.append(f"Swiggy MCP unavailable ({exc}); showing verified Supabase catalog.")
     else:
-        notices.append("Swiggy not connected; using discovery system.")
+        notices.append("Swiggy OAuth not connected; showing verified Supabase catalog.")
 
-    recommended_dishes, restaurants, summary, disc_notices = await discover_restaurants(
-        prefs=active_prefs,
-        time_context=time_context,
-        latitude=payload.latitude,
-        longitude=payload.longitude,
-    )
-    notices.extend(disc_notices)
-    ranked = rank_restaurants(restaurants, active_prefs)
+    dishes, sb_restaurants, summary = await search_supabase_restaurants(active_prefs, time_context)
+    ranked = rank_restaurants(sb_restaurants, active_prefs)
     return SearchRestaurantsResponse(
         session_id=session_id,
-        recommended_dishes=recommended_dishes,
+        recommended_dishes=dishes,
         restaurants=ranked,
         time_context=time_context,
         agent_summary=summary,

@@ -108,6 +108,7 @@ export async function extractIntent(params: {
   text: string;
   sessionId?: string | null;
   isRefinement?: boolean;
+  defaultLocation?: string | null;
 }): Promise<IntentExtractResponse> {
   const res = await fetch(`${API_BASE_URL}/api/v1/intent/extract`, {
     method: "POST",
@@ -116,6 +117,7 @@ export async function extractIntent(params: {
       text: params.text,
       session_id: params.sessionId ?? null,
       is_refinement: params.isRefinement ?? false,
+      default_location: params.defaultLocation ?? null,
     }),
   });
   if (!res.ok) throw await parseError(res);
@@ -166,11 +168,26 @@ export async function startSwiggyOAuth(redirectUri?: string): Promise<{
 }
 
 export async function fetchSwiggyOAuthStatus(
-  state: string
+  state?: string
 ): Promise<{ connected: boolean; access_token: string | null }> {
-  const res = await fetch(
-    `${API_BASE_URL}/api/v1/auth/swiggy/status?state=${encodeURIComponent(state)}`
-  );
+  const qs = state ? `?state=${encodeURIComponent(state)}` : "";
+  const res = await fetch(`${API_BASE_URL}/api/v1/auth/swiggy/status${qs}`);
+  if (!res.ok) throw await parseError(res);
+  return res.json();
+}
+
+export async function exchangeSwiggyToken(params: {
+  code: string;
+  state?: string;
+}): Promise<{ access_token: string }> {
+  const res = await fetch(`${API_BASE_URL}/api/v1/auth/swiggy/token`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      code: params.code,
+      state: params.state ?? null,
+    }),
+  });
   if (!res.ok) throw await parseError(res);
   return res.json();
 }
