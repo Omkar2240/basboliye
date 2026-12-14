@@ -2,6 +2,10 @@
 
 Personal AI food discovery assistant for Indian users (English, Hindi, Marathi, and Hinglish).
 
+## Demo
+
+[![Watch the demo](https://img.youtube.com/vi/GasXZyL8o98/maxresdefault.jpg)](https://youtu.be/GasXZyL8o98)
+
 ## Architecture
 
 - **Frontend (`apps/mobile`)**: React Native + Expo (Expo Router) with Light & Dark themes, smooth waveform animations, and 5 core screens (`Home`, `Voice Input`, `Preference Confirmation`, `Restaurant Results`, `Restaurant Details`).
