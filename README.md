@@ -4,7 +4,11 @@ Personal AI food discovery assistant for Indian users (English, Hindi, Marathi, 
 
 ## Demo
 
-[![Watch the demo](https://img.youtube.com/vi/GasXZyL8o98/maxresdefault.jpg)](https://youtu.be/GasXZyL8o98)
+
+
+https://github.com/user-attachments/assets/501eddbb-c445-4452-b68e-968c17bc8c39
+
+
 
 ## Architecture
 
