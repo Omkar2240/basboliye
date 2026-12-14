@@ -2,6 +2,8 @@
 
 Personal AI food discovery assistant for Indian users (English, Hindi, Marathi, and Hinglish).
 
+Just open the App, speak what you want, and get direct link to order it
+
 ## Demo
 
 
